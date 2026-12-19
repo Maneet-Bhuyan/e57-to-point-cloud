@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E57 Meshify — LiDAR Point Cloud Reconstruction Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Precision Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#workspace" id="brand-home" aria-label="E57 Meshify Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+              <polygon points="14,2.5 24.5,8.5 24.5,19.5 14,25.5 3.5,19.5 3.5,8.5" stroke="#22d3ee" stroke-width="1.6" />
+              <path d="M14 2.5V14M14 14L24.5 8.5M14 14L3.5 8.5M14 14V25.5" stroke="#324563" stroke-width="1.2" />
+              <circle cx="14" cy="2.5" r="1.8" fill="#22d3ee" />
+              <circle cx="24.5" cy="8.5" r="1.6" fill="#10b981" />
+              <circle cx="3.5" cy="8.5" r="1.6" fill="#10b981" />
+              <circle cx="14" cy="14" r="2.1" fill="#eef2f7" />
+              <circle cx="14" cy="25.5" r="1.6" fill="#22d3ee" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">E57 Meshify</span>
+            <span class="brand-subtitle">LiDAR Reconstruction Studio</span>
+          </span>
+        </a>
+
+        <nav class="nav-tabs" role="tablist" aria-label="Application views">
+          <button
+            type="button"
+            class="nav-tab is-active"
+            role="tab"
+            id="tab-btn-workspace"
+            aria-selected="true"
+            aria-controls="tab-workspace"
+            data-tab="workspace"
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="2" y="2" width="5" height="12" rx="1" />
+              <rect x="9" y="2" width="5" height="7" rx="1" />
+              <rect x="9" y="11" width="5" height="3" rx="0.8" />
+            </svg>
+            <span>Workspace</span>
+          </button>
+          <button
+            type="button"
+            class="nav-tab"
+            role="tab"
+            id="tab-btn-comparison"
+            aria-selected="false"
+            aria-controls="tab-comparison"
+            data-tab="comparison"
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M2.5 13V6.5M8 13V3M13.5 13V8.5" stroke-linecap="round" />
+              <path d="M1.5 13.5H14.5" stroke-linecap="round" />
+            </svg>
+            <span>Method Comparison</span>
+          </button>
+        </nav>
+
+        <div class="status-pill is-checking" id="api-status-pill" title="Backend API & hardware status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-label" id="api-status-text">Checking API…</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB 1: WORKSPACE -->
+      <section
+        id="tab-workspace"
+        class="tab-panel is-active"
+        role="tabpanel"
+        aria-labelledby="tab-btn-workspace"
+      >
+        <div class="workspace-grid">
+          <!-- Left Control Rail -->
+          <aside class="control-rail" aria-label="Reconstruction controls">
+            <!-- Mobile collapse toggle -->
+            <button
+              type="button"
+              class="mobile-controls-toggle"
+              id="mobile-controls-toggle"
+              aria-expanded="true"
+              aria-controls="control-rail-body"
+            >
+              <span>Pipeline Controls &amp; Profiler</span>
+              <span class="toggle-chevron" aria-hidden="true">▾</span>
+            </button>
+
+            <div class="control-rail-body" id="control-rail-body">
+              <!-- Input Source Card -->
+              <section class="panel" aria-labelledby="heading-source">
+                <div class="panel-header">
+                  <h2 class="panel-title" id="heading-source">
+                    <span class="step-index">01</span>
+                    Input Scan
+                  </h2>
+                  <span class="format-tag mono">.E57 / .PLY</span>
+                </div>
+
+                <div
+                  class="dropzone"
+                  id="dropzone"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Upload an E57 or PLY point cloud file"
+                >
+                  <input
+                    type="file"
+                    id="file-input"
+                    accept=".e57,.ply"
+                    class="visually-hidden"
+                  />
+                  <div class="dropzone-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
+                      <path d="M12 16V4M12 4L7.5 8.5M12 4L16.5 8.5" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M4 16.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5" stroke-linecap="round" />
+                    </svg>
+                  </div>
+                  <p class="dropzone-primary">Drop <span class="mono">.e57</span> or <span class="mono">.ply</span> scan here</p>
+                  <p class="dropzone-secondary">or click to browse local point cloud</p>
+                </div>
+
+                <div class="selected-file is-hidden" id="selected-file-bar">
+                  <div class="selected-file-info">
+                    <span class="file-dot" aria-hidden="true"></span>
+                    <div class="selected-file-text">
+                      <span class="selected-file-name mono" id="selected-file-name">—</span>
+                      <span class="selected-file-meta mono" id="selected-file-meta">—</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    id="btn-clear-file"
+                    aria-label="Clear selected scan"
+                    title="Clear scan"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <button type="button" class="btn btn-secondary btn-block sample-btn" id="btn-load-sample">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="M8 1.5l5.5 3.2v6.6L8 14.5l-5.5-3.2V4.7L8 1.5z" stroke-linejoin="round" />
+                    <path d="M8 8v6.5M8 8l5.5-3.3M8 8L2.5 4.7" />
+                  </svg>
+                  <span>Load Sample Scan</span>
+                </button>
+              </section>
+
+              <!-- Auto-Scan Profiler Card -->
+              <section class="panel" id="profiler-card" aria-labelledby="heading-profiler">
+                <div class="panel-header">
+                  <h2 class="panel-title" id="heading-profiler">
+                    <span class="step-index">02</span>
+                    Auto-Scan Profiler
+                  </h2>
+                  <span class="badge badge-subtle is-hidden" id="profiler-format-badge">—</span>
+                </div>
+
+                <div class="profiler-empty" id="profiler-empty">
+                  Upload a scan or load the sample to auto-detect density, bounds, attributes, and recommended parameters.
+                </div>
+
+                <div class="profiler-loading is-hidden" id="profiler-loading">
+                  <div class="spinner-sm" aria-hidden="true"></div>
+                  <span>Profiling point cloud geometry…</span>
+                </div>
+
+                <div class="profiler-body is-hidden" id="profiler-body">
+                  <div class="profiler-grid">
+                    <div class="diag-cell">
+                      <span class="diag-label">Scans</span>
+                      <span class="diag-value mono" id="prof-scans">—</span>
+                    </div>
+                    <div class="diag-cell">
+                      <span class="diag-label">Raw Points</span>
+                      <span class="diag-value mono" id="prof-points">—</span>
+                    </div>
+                    <div class="diag-cell">
+                      <span class="diag-label">Bounds Diag.</span>
+                      <span class="diag-value mono" id="prof-diagonal">—</span>
+                    </div>
+                    <div class="diag-cell">
+                      <span class="diag-label">Est. Spacing</span>
+                      <span class="diag-value mono" id="prof-spacing">—</span>
+                    </div>
+                  </div>
+
+                  <div class="chip-row" aria-label="Detected point cloud attributes">
+                    <span class="attr-chip" id="chip-rgb">RGB</span>
+                    <span class="attr-chip" id="chip-intensity">Intensity</span>
+                    <span class="attr-chip" id="chip-pose">Pose</span>
+                    <span class="attr-chip" id="chip-normals">Normals</span>
+                  </div>
+
+                  <div class="profiler-rec" id="profiler-rec">
+                    <span class="rec-label">Auto-tuned</span>
+                    <span class="rec-value mono" id="prof-recommended">—</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Reconstructor Selector -->
+              <section class="panel" id="reconstructor-card" aria-labelledby="heading-method">
+                <div class="panel-header">
+                  <h2 class="panel-title" id="heading-method">
+                    <span class="step-index">03</span>
+                    Reconstructor
+                  </h2>
+                  <span class="panel-meta mono" id="method-count-meta">CPU / GPU</span>
+                </div>
+
+                <div class="method-list" id="method-list" role="radiogroup" aria-label="Surface reconstruction method">
+                  <div class="method-skeleton">Loading available reconstructors…</div>
+                </div>
+              </section>
+
+              <!-- Tunable Parameters -->
+              <section class="panel" id="params-card" aria-labelledby="heading-params">
+                <div class="panel-header">
+                  <h2 class="panel-title" id="heading-params">
+                    <span class="step-index">04</span>
+                    Parameters
+                  </h2>
+                  <button type="button" class="link-btn" id="btn-reset-params" title="Reset sliders to recommended or default values">
+                    Reset
+                  </button>
+                </div>
+
+                <div class="field-group">
+                  <span class="field-label">Quality Preset</span>
+                  <div class="segmented" role="group" aria-label="Quality preset">
+                    <button type="button" class="seg-btn" data-quality="high" aria-pressed="false">High</button>
+                    <button type="button" class="seg-btn is-active" data-quality="medium" aria-pressed="true">Medium</button>
+                    <button type="button" class="seg-btn" data-quality="low" aria-pressed="false">Low</button>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <div class="slider-header">
+                    <label for="param-outlier" class="field-label">Outlier Std Ratio</label>
+                    <span class="slider-value mono" id="val-outlier">2.00</span>
+                  </div>
+                  <input
+                    type="range"
+                    id="param-outlier"
+                    class="range-input"
+                    min="0.5"
+                    max="5.0"
+                    step="0.1"
+                    value="2.0"
+                  />
+                </div>
+
+                <!-- Contextual Parameter: Poisson -->
+                <div class="field-group" id="ctx-poisson">
+                  <div class="slider-header">
+                    <label for="param-density-trim" class="field-label">Density Trim Quantile</label>
+                    <span class="slider-value mono" id="val-density-trim">0.020</span>
+                  </div>
+                  <input
+                    type="range"
+                    id="param-density-trim"
+                    class="range-input"
+                    min="0.00"
+                    max="0.25"
+                    step="0.005"
+                    value="0.02"
+                  />
+                </div>
+
+                <!-- Contextual Parameter: Voxel Delaunay -->
+                <div class="field-group is-hidden" id="ctx-voxel">
+                  <div class="slider-header">
+                    <label for="param-voxel-scale" class="field-label">Voxel Scale</label>
+                    <span class="slider-value mono" id="val-voxel-scale">5.50×</span>
+                  </div>
+                  <input
+                    type="range"
+                    id="param-voxel-scale"
+                    class="range-input"
+                    min="2.5"
+                    max="12.0"
+                    step="0.5"
+                    value="5.5"
+                  />
+                </div>
+
+                <!-- Contextual Parameter: BPA -->
+                <div class="field-group is-hidden" id="ctx-bpa">
+                  <div class="slider-header">
+                    <label for="param-bpa" class="field-label">Ball Radius Multiplier</label>
+                    <span class="slider-value mono" id="val-bpa">1.50×</span>
+                  </div>
+                  <input
+                    type="range"
+                    id="param-bpa"
+                    class="range-input"
+                    min="0.5"
+                    max="4.0"
+                    step="0.1"
+                    value="1.5"
+                  />
+                </div>
+
+                <div class="field-group">
+                  <div class="slider-header">
+                    <label for="param-smoothing" class="field-label">Taubin Smoothing</label>
+                    <span class="slider-value mono" id="val-smoothing">5 iters</span>
+                  </div>
+                  <input
+                    type="range"
+                    id="param-smoothing"
+                    class="range-input"
+                    min="0"
+                    max="25"
+                    step="1"
+                    value="5"
+                  />
+                </div>
+              </section>
+
+              <!-- Primary Action -->
+              <div class="action-bar">
+                <button type="button" class="btn btn-primary btn-block" id="btn-generate" disabled>
+                  <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M8 2L14 5.5V10.5L8 14L2 10.5V5.5L8 2Z" stroke-linejoin="round" />
+                    <path d="M5.5 8L7.2 9.7L10.8 6.1" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span id="btn-generate-label">Generate Mesh</span>
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right Main Stage -->
+          <div class="main-stage">
+            <!-- Idle State -->
+            <div class="stage-idle" id="stage-idle">
+              <div class="idle-inner">
+                <div class="idle-reticle" aria-hidden="true">
+                  <svg viewBox="0 0 96 96" width="84" height="84" fill="none">
+                    <polygon points="48,10 81,29 81,67 48,86 15,67 15,29" stroke="#243247" stroke-width="1.2" />
+                    <polygon points="48,22 70.5,35 70.5,61 48,74 25.5,61 25.5,35" stroke="#22d3ee" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.7" />
+                    <path d="M48 10V48M48 48L81 29M48 48L15 29M48 48V86" stroke="#243247" stroke-width="1" />
+                    <circle cx="48" cy="22" r="2.2" fill="#22d3ee" />
+                    <circle cx="70.5" cy="35" r="2" fill="#10b981" />
+                    <circle cx="25.5" cy="35" r="2" fill="#f59e0b" />
+                    <circle cx="48" cy="48" r="2.6" fill="#eef2f7" />
+                    <circle cx="48" cy="74" r="2" fill="#22d3ee" />
+                    <circle cx="70.5" cy="61" r="1.8" fill="#10b981" />
+                    <circle cx="25.5" cy="61" r="1.8" fill="#f43f5e" />
+                  </svg>
+                </div>
+                <h1 class="idle-title">Precision Point Cloud to Surface Mesh</h1>
+                <p class="idle-copy">
+                  Inspect raw <span class="mono">.e57</span> and <span class="mono">.ply</span> scans, reconstruct watertight or open surfaces with live per-triangle confidence scoring, and export production geometry.
+                </p>
+
+                <div class="idle-steps">
+                  <div class="idle-step">
+                    <span class="idle-step-num mono">01</span>
+                    <div>
+                      <strong>Profile Scan</strong>
+                      <span>Auto-detect density, bounds, normals, and sensor poses</span>
+                    </div>
+                  </div>
+                  <div class="idle-step">
+                    <span class="idle-step-num mono">02</span>
+                    <div>
+                      <strong>Reconstruct</strong>
+                      <span>Run Poisson, Voxel Delaunay, or BPA with live step timings</span>
+                    </div>
+                  </div>
+                  <div class="idle-step">
+                    <span class="idle-step-num mono">03</span>
+                    <div>
+                      <strong>Audit &amp; Export</strong>
+                      <span>Filter uncertain triangles in real time &amp; download GLB/OBJ/PLY/STL</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="idle-actions">
+                  <button type="button" class="btn btn-primary" id="btn-hero-sample">
+                    Try Sample Industrial Pump
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="btn-hero-compare">
+                    Open Method Comparison
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live 8-Step Progress Panel -->
+            <section class="panel stage-progress is-hidden" id="stage-progress" aria-live="polite" aria-labelledby="heading-progress">
+              <div class="progress-header">
+                <div>
+                  <div class="progress-eyebrow">
+                    <span class="pulse-dot" aria-hidden="true"></span>
+                    <span>Pipeline Running</span>
+                    <span class="badge badge-cyan mono" id="progress-method-badge">—</span>
+                  </div>
+                  <h2 class="progress-title" id="heading-progress">Reconstructing Surface Mesh</h2>
+                </div>
+                <div class="progress-meta">
+                  <div class="meta-block">
+                    <span class="meta-label">Elapsed</span>
+                    <span class="meta-value mono" id="progress-elapsed">0.0s</span>
+                  </div>
+                  <div class="meta-block">
+                    <span class="meta-label">Job</span>
+                    <span class="meta-value mono" id="progress-job-id">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="progress-track-wrap">
+                <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+                  <div class="progress-bar-fill" id="progress-bar-fill" style="width: 0%"></div>
+                </div>
+                <span class="progress-pct mono" id="progress-pct">0%</span>
+              </div>
+
+              <ol class="pipeline-steps" id="progress-steps"></ol>
+            </section>
+
+            <!-- Error Banner -->
+            <section class="panel stage-error is-hidden" id="stage-error" role="alert">
+              <div class="error-header">
+                <span class="badge badge-coral">Pipeline Error</span>
+                <span class="mono error-job" id="error-job-id"></span>
+              </div>
+              <p class="error-message" id="error-message">Reconstruction failed.</p>
+              <div class="error-actions">
+                <button type="button" class="btn btn-secondary" id="btn-error-retry">Retry Reconstruction</button>
+              </div>
+            </section>
+
+            <!-- Workspace Viewer Slot (hosts shared #shared-viewer-panel when active) -->
+            <div id="workspace-viewer-slot" class="is-hidden"></div>
+
+            <!-- Workspace Result Metrics & Downloads -->
+            <div class="result-meta-stack is-hidden" id="workspace-result-meta">
+              <div class="metrics-strip" aria-label="Mesh reconstruction metrics">
+                <div class="metric-cell">
+                  <span class="metric-label">Raw Points</span>
+                  <span class="metric-value mono" id="metric-raw-points">—</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Processed Points</span>
+                  <span class="metric-value mono" id="metric-proc-points">—</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Triangles</span>
+                  <span class="metric-value mono" id="metric-triangles">—</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Topology</span>
+                  <span class="metric-value" id="metric-topology">—</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Confidence (Mean / P10)</span>
+                  <span class="metric-value mono" id="metric-confidence">—</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Elapsed Time</span>
+                  <span class="metric-value mono" id="metric-elapsed">—</span>
+                </div>
+              </div>
+
+              <div class="panel download-panel">
+                <div class="download-header">
+                  <div>
+                    <h3 class="download-title">Export Reconstructed Mesh</h3>
+                    <span class="download-sub mono" id="download-mesh-file">—</span>
+                  </div>
+                  <div class="download-buttons" id="download-buttons">
+                    <a class="dl-btn is-disabled" id="dl-glb" download>
+                      <span class="dl-ext mono">.GLB</span>
+                      <span class="dl-size mono" id="dl-size-glb">—</span>
+                    </a>
+                    <a class="dl-btn is-disabled" id="dl-obj" download>
+                      <span class="dl-ext mono">.OBJ</span>
+                      <span class="dl-size mono" id="dl-size-obj">—</span>
+                    </a>
+                    <a class="dl-btn is-disabled" id="dl-ply" download>
+                      <span class="dl-ext mono">.PLY</span>
+                      <span class="dl-size mono" id="dl-size-ply">—</span>
+                    </a>
+                    <a class="dl-btn is-disabled" id="dl-stl" download>
+                      <span class="dl-ext mono">.STL</span>
+                      <span class="dl-size mono" id="dl-size-stl">—</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: METHOD COMPARISON -->
+      <section
+        id="tab-comparison"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-btn-comparison"
+      >
+        <div class="comparison-header">
+          <div>
+            <h1 class="comparison-title">Method Comparison: CPU vs. GPU</h1>
+            <p class="comparison-subtitle">
+              Benchmark clean-room CPU reconstructors against CUDA GPU neural &amp; primitive methods (<span class="mono">NKSR</span>, <span class="mono">S²DF</span>, <span class="mono">Point2CAD</span>). Click any ready method to inspect its geometry in the shared 3D viewport with full confidence filtering.
+            </p>
+          </div>
+          <div class="comparison-sample-meta">
+            <span class="badge badge-subtle mono" id="showcase-sample-name">Sample: —</span>
+            <span class="showcase-updated mono" id="showcase-updated"></span>
+          </div>
+        </div>
+
+        <div class="showcase-grid" id="showcase-grid">
+          <div class="method-skeleton">Loading benchmark showcase…</div>
+        </div>
+
+        <div class="comparison-viewer-wrap">
+          <div class="active-method-bar is-hidden" id="active-method-bar">
+            <div class="active-method-left">
+              <span class="badge badge-cyan mono" id="cmp-active-category">CPU</span>
+              <strong id="cmp-active-name">—</strong>
+              <span class="cmp-active-desc" id="cmp-active-desc"></span>
+            </div>
+            <span class="cmp-active-cite mono" id="cmp-active-cite"></span>
+          </div>
+          <!-- Comparison Viewer Slot (hosts shared #shared-viewer-panel when tab active) -->
+          <div id="comparison-viewer-slot"></div>
+        </div>
+
+        <section class="panel table-panel" aria-labelledby="heading-cmp-table">
+          <div class="panel-header">
+            <h2 class="panel-title" id="heading-cmp-table">Benchmark Metrics Matrix</h2>
+            <span class="panel-meta">Click any ready row to load mesh</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="comparison-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th class="num">Runtime</th>
+                  <th class="num">Triangles</th>
+                  <th>Watertight</th>
+                  <th class="num">Mean Conf.</th>
+                  <th class="num">Chamfer</th>
+                  <th class="num">Hausdorff P95</th>
+                  <th class="num">Peak RAM / VRAM</th>
+                  <th class="num">File Size</th>
+                </tr>
+              </thead>
+              <tbody id="comparison-tbody">
+                <tr>
+                  <td colspan="11" class="table-empty">Loading comparison data…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Shared Persistent Three.js Viewer Panel (moved between Workspace & Comparison without losing WebGL context) -->
+    <div id="shared-viewer-park" class="is-hidden" aria-hidden="true">
+      <section class="viewer-panel" id="shared-viewer-panel" aria-label="Interactive 3D Mesh Inspector">
+        <div class="viewer-viewport" id="viewer-canvas-container">
+          <!-- Floating Top-Left Toolbar -->
+          <div class="viewer-toolbar" role="toolbar" aria-label="3D viewer controls">
+            <div class="segmented segmented-compact" role="group" aria-label="Shading mode">
+              <button type="button" class="seg-btn is-active" data-shading="color" aria-pressed="true">Vertex Color</button>
+              <button type="button" class="seg-btn" data-shading="confidence" aria-pressed="false">Confidence</button>
+              <button type="button" class="seg-btn" data-shading="clay" aria-pressed="false">Clay</button>
+            </div>
+            <div class="toolbar-divider" aria-hidden="true"></div>
+            <button type="button" class="tool-btn" id="btn-wireframe" aria-pressed="false" title="Toggle wireframe overlay">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                <path d="M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9L8 1.8z" />
+                <path d="M2.6 4.9L8 8l5.4-3.1M8 8v6.2M8 1.8L2.6 11.1M8 1.8l5.4 9.3" opacity="0.65" />
+              </svg>
+              <span>Wireframe</span>
+            </button>
+            <button type="button" class="tool-btn" id="btn-reset-view" title="Reset camera to fit mesh">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M2.5 8a5.5 5.5 0 1 0 1.4-3.7L2.5 5.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M2.5 2.5v3.3h3.3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Reset View</span>
+            </button>
+          </div>
+
+          <!-- Floating Top-Right Active Label -->
+          <div class="viewer-badge-top-right">
+            <span class="badge badge-dark mono" id="viewer-active-label">No Mesh</span>
+          </div>
+
+          <!-- Floating Confidence Heatmap Colorbar -->
+          <div class="confidence-legend is-hidden" id="confidence-legend" aria-label="Confidence heatmap scale">
+            <div class="legend-title">Surface Confidence</div>
+            <div class="legend-bar"></div>
+            <div class="legend-ticks mono">
+              <span>0.00</span>
+              <span>0.35</span>
+              <span>0.70</span>
+              <span>1.00</span>
+            </div>
+          </div>
+
+          <!-- Floating Hint Bottom-Right -->
+          <div class="viewer-hint mono" aria-hidden="true">
+            Drag: Orbit · Right-Drag: Pan · Scroll: Zoom
+          </div>
+
+          <!-- Loading Overlay -->
+          <div class="viewer-loading is-hidden" id="viewer-loading">
+            <div class="spinner-md" aria-hidden="true"></div>
+            <span class="mono" id="viewer-loading-text">Loading geometry…</span>
+          </div>
+        </div>
+
+        <!-- Uncertainty Cutoff Control Bar -->
+        <div class="cutoff-bar">
+          <div class="cutoff-left">
+            <label for="slider-confidence-cutoff" class="cutoff-label">
+              Uncertainty Cutoff
+            </label>
+            <span class="cutoff-value mono" id="val-confidence-cutoff">0.00</span>
+          </div>
+          <div class="cutoff-slider-wrap">
+            <input
+              type="range"
+              id="slider-confidence-cutoff"
+              class="range-input range-confidence"
+              min="0.00"
+              max="0.95"
+              step="0.01"
+              value="0.00"
+              aria-label="Minimum triangle confidence threshold"
+            />
+          </div>
+          <div class="cutoff-right">
+            <span class="cutoff-counter mono" id="cutoff-counter">Showing 0 / 0 tris (100% kept)</span>
+            <button type="button" class="link-btn is-hidden" id="btn-reset-cutoff" title="Restore all triangles">
+              Show all
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-inner">
+        <span class="footer-copy">© 2026 Maneet Bhuyan · MIT License</span>
+        <span class="footer-cite">Inspired by VDB-GPDF, ImMesh, NKSR, S²DF &amp; Point2CAD</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Non-blocking Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

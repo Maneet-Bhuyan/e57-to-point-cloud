@@ -1,152 +1,106 @@
-# E57 Meshify — Local Setup
+# Local Setup Guide
 
-The **"Unexpected end of JSON input"** error means the browser received an **empty or non-JSON** response — usually because Flask is **not running** at `http://127.0.0.1:5000`.
+The application runs as a **single unified Flask service** serving both the REST API and the interactive Three.js frontend on port `7860`.
 
-Follow these steps **in order**.
+Author: Maneet Bhuyan · License: MIT
 
 ---
 
-## Part A — Python backend (Flask)
+## 1. Prerequisites
 
-### 1. Open a terminal in the `backend/` folder
+- Python 3.9–3.14 (CPU deployment) — or Python 3.10–3.11 for optional CUDA GPU backends
+- Git
+- Optional: Docker (for containerized local testing or matching Hugging Face Spaces)
 
-```powershell
-cd backend
+---
+
+## 2. Create a Virtual Environment & Install Dependencies
+
+From the repository root:
+
+**Linux / macOS:**
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r backend/requirements.txt
 ```
 
-*(From your project root, e.g. `cd "m:\Cloud point\Shubh-Ps-main - Copy\backend"`)*
-
-### 2. Create a virtual environment (recommended)
-
+**Windows (PowerShell):**
 ```powershell
-python -m venv ..\.venv
-..\.venv\Scripts\Activate.ps1
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install --upgrade pip
+pip install -r backend/requirements.txt
 ```
 
-If PowerShell blocks activation:
-
+If PowerShell blocks script activation:
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-..\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Install dependencies
+> **Note:** `backend/requirements.txt` intentionally contains CPU-only dependencies (no PyTorch or CUDA wheels) to keep the container image lean. For optional CUDA backends (`nksr`, `s2df`, `point2cad`), see [`gpu-handoff/GPU_PROMPT.md`](gpu-handoff/GPU_PROMPT.md).
 
-```powershell
-pip install --upgrade pip
-pip install -r requirements.txt
+---
+
+## 3. Start the Unified App
+
+```bash
+python backend/app.py
 ```
 
-Installs: **Flask**, **numpy**, **scikit-learn**, **open3d**, **pye57**.
+By default, Flask binds to `0.0.0.0:7860`. Override the port or enable debug reload with environment variables:
 
-> Open3D can take several minutes on Windows.
-
-### 4. Start the API server
-
-```powershell
-python app.py
+```bash
+PORT=7860 FLASK_DEBUG=1 python backend/app.py
 ```
 
-Expected output:
+### Verify it is running
+- **Web UI:** [http://localhost:7860](http://localhost:7860)
+- **Health check:** [http://localhost:7860/health](http://localhost:7860/health)
 
-```
- * Running on http://0.0.0.0:5000
-```
-
-**Leave this terminal open** while using the web app.
-
-### 5. Verify the API
-
-Open: [http://127.0.0.1:5000/health](http://127.0.0.1:5000/health)
-
+Expected health response:
 ```json
-{"status":"online","service":"E57 Meshify API"}
+{"status": "online", "service": "E57 Meshify API"}
 ```
 
 ---
 
-## Part B — PHP frontend
+## 4. Run with Docker
 
-### 1. Open a **second** terminal in the `public/` folder
-
-```powershell
-cd public
+```bash
+docker build -t e57-to-point-cloud .
+docker run --rm -p 7860:7860 e57-to-point-cloud
 ```
 
-### 2. Start PHP's built-in server
-
-```powershell
-php -S localhost:8080
-```
-
-### 3. Open the app
-
-[http://localhost:8080/index.php](http://localhost:8080/index.php)
-
-The hero status should show **API Online** (green).
-
-### 4. Process a file
-
-1. Scroll to **Processing Workspace**
-2. Drop a `.e57` file
-3. Click **Generate Mesh**
+Open [http://localhost:7860](http://localhost:7860). This matches the runtime used on Hugging Face Spaces (`gunicorn --bind 0.0.0.0:7860 --workers 1 --threads 2 --timeout 600 --keep-alive 75 app:app`).
 
 ---
 
-## Part C — Configuration
+## 5. Run Benchmarks & Update the Showcase
 
-| File | Location | Purpose |
-|------|----------|---------|
-| `config.php` | `public/` | `FLASK_BACKEND_URL` (default `http://127.0.0.1:5000`) |
-| `index.php` | `public/` | Web entry point |
-| `includes/api-proxy.php` | `public/` | Proxies API calls to Flask |
-| `.htaccess` / `php.ini` | `public/` | Large upload limits |
+To evaluate available reconstruction methods on a scan and export comparison `.glb` assets:
 
-**Production (VPS):** edit `public/config.php`:
-
-```php
-const FLASK_BACKEND_URL = 'http://YOUR.VPS.IP:5000';
+```bash
+python backend/scripts/benchmark.py \
+  --input path/to/scan.e57 \
+  --methods poisson,voxel_delaunay,bpa,nksr,s2df,point2cad \
+  --quality medium \
+  --output-dir benchmark_out \
+  --export-showcase
 ```
 
----
-
-## Part D — Hostinger deploy
-
-Upload **all contents** of the `public/` folder to `public_html/`.
-
-Run Flask on your VPS from the `backend/` folder (Part A).
-
-See [public/README.md](../public/README.md).
+- Unavailable GPU backends are skipped cleanly with a log message.
+- Results are written to `benchmark_out/benchmark_results.json` and `benchmark_out/benchmark_table.md`.
+- With `--export-showcase`, `.glb` files are written to `backend/static/showcase/` and merged into `manifest.json`.
 
 ---
 
-## Troubleshooting
+## 6. Troubleshooting
 
 | Symptom | Fix |
-|---------|-----|
-| `Unexpected end of JSON input` | Run `python app.py` in `backend/`; check `/health` |
-| `API Offline` | Flask not running or wrong URL in `config.php` |
-| `PHP cURL not enabled` | Enable curl in Hostinger PHP settings |
-| Upload fails | Raise limits in `php.ini` / `.user.ini` |
-| `Cannot reach Flask` | Fix `FLASK_BACKEND_URL`; open firewall port 5000 |
-
----
-
-## Quick copy-paste
-
-**Terminal 1 — Flask:**
-```powershell
-cd backend
-python -m venv ..\.venv
-..\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python app.py
-```
-
-**Terminal 2 — PHP UI:**
-```powershell
-cd public
-php -S localhost:8080
-```
-
-Browser: **http://localhost:8080/index.php**
+| --- | --- |
+| Port `7860` already in use | Set `PORT=8000 python backend/app.py` or stop the process using port `7860`. |
+| `Open3D` missing system libs on Linux | Install `libgl1`, `libglib2.0-0`, `libgomp1`, `libegl1`, `libxext6`, `libxrender1` (or use Docker). |
+| GPU method listed as unavailable | Expected on CPU machines; follow [`docs/gpu-handoff/GPU_PROMPT.md`](gpu-handoff/GPU_PROMPT.md) on a CUDA workstation. |
+| Upload fails or times out | Verify file format and ensure sufficient RAM/disk space for large `.e57` scans; Docker uses `--timeout 600`. |

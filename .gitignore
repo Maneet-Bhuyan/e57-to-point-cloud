@@ -16,6 +16,8 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 backend/static/meshes/*
 !backend/static/meshes/.gitkeep
+backend/static/samples/*.ply
+backend/static/showcase/*.glb
 
 # OS / IDE
 .DS_Store

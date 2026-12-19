@@ -1,0 +1,81 @@
+{
+  "sample_name": "Industrial Pump Manifold",
+  "sample_file": "/static/samples/industrial_pump_sample.ply",
+  "available_count": 1,
+  "total_methods": 6,
+  "methods": [
+    {
+      "method_id": "poisson",
+      "display_name": "Screened Poisson",
+      "category": "cpu",
+      "citation": "Kazhdan & Hoppe, ACM TOG 2013",
+      "description": "Smooth watertight implicit surface with quantile density trimming.",
+      "status": "requires_open3d",
+      "glb_url": null,
+      "note": "Pre-baked automatically in Docker / Python 3.10-3.12 with Open3D."
+    },
+    {
+      "method_id": "voxel_delaunay",
+      "display_name": "Voxel Delaunay (ImMesh-Inspired)",
+      "category": "cpu",
+      "citation": "Inspired by ImMesh (Lin et al., IEEE T-RO 2023)",
+      "description": "Pure NumPy/SciPy sparse-voxel tangent-plane Delaunay meshing.",
+      "status": "ready",
+      "glb_url": "/static/showcase/voxel_delaunay.glb",
+      "size_bytes": 901976,
+      "vertex_count": 15276,
+      "face_count": 22830,
+      "topology": {
+        "boundary_edges": 12738,
+        "non_manifold_edges": 0,
+        "is_watertight": false
+      },
+      "confidence": {
+        "mean": 0.9229,
+        "p10": 0.8697,
+        "high_pct": 99.97
+      },
+      "total_time_seconds": 7.878
+    },
+    {
+      "method_id": "bpa",
+      "display_name": "Ball Pivoting (BPA)",
+      "category": "cpu",
+      "citation": "Bernardini et al., IEEE TVCG 1999",
+      "description": "Exact vertex-preserving rolling-ball triangulation with log-spaced radii.",
+      "status": "requires_open3d",
+      "glb_url": null,
+      "note": "Pre-baked automatically in Docker / Python 3.10-3.12 with Open3D."
+    },
+    {
+      "method_id": "nksr",
+      "display_name": "NKSR (Neural Kernel)",
+      "category": "gpu",
+      "citation": "Huang et al., CVPR 2023",
+      "description": "Sparse neural kernel surface reconstruction for noisy large-scale scans.",
+      "status": "pending_gpu",
+      "glb_url": null,
+      "note": "Requires CUDA GPU worker (NVIDIA RTX / A10G)."
+    },
+    {
+      "method_id": "s2df",
+      "display_name": "S2DF (Neural SDF)",
+      "category": "gpu",
+      "citation": "Neural Signed Distance Field",
+      "description": "Learned signed distance field reconstruction preserving sharp creases.",
+      "status": "pending_gpu",
+      "glb_url": null,
+      "note": "Requires CUDA GPU worker (NVIDIA RTX / A10G)."
+    },
+    {
+      "method_id": "point2cad",
+      "display_name": "Point2CAD (CAD Primitives)",
+      "category": "gpu",
+      "citation": "Liu et al., CVPR 2024",
+      "description": "Analytic plane/cylinder/cone primitive fitting with B-Rep intersections.",
+      "status": "pending_gpu",
+      "glb_url": null,
+      "note": "Requires CUDA GPU worker (NVIDIA RTX / A10G)."
+    }
+  ]
+}
