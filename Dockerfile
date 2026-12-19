@@ -5,15 +5,25 @@ FROM python:3.11-slim-bookworm
 
 WORKDIR /app
 
-# Open3D runtime dependencies (OpenGL / mesh I/O)
+# Open3D runtime dependencies (USB / OpenMP / headless OpenGL & X11 shared libs)
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    libusb-1.0-0 \
     libgl1 \
+    libegl1 \
     libglib2.0-0 \
     libgomp1 \
-    libegl1 \
+    libx11-6 \
+    libxcb1 \
     libxext6 \
     libxrender1 \
+    libxcursor1 \
+    libxi6 \
+    libxinerama1 \
+    libxrandr2 \
+    libxxf86vm1 \
     && rm -rf /var/lib/apt/lists/*
+
+ENV OPEN3D_CPU_RENDERING=true
 
 COPY backend/requirements.txt /app/requirements.txt
 
